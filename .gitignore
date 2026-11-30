@@ -1,0 +1,41 @@
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.next/
+out/
+coverage/
+.turbo/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Generated Prisma Client
+**/generated/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+
+# Deployment
+.vercel/
+
+# Local AI editor skill files
+**/.agents/
+**/.claude/
+**/.windsurf/
+**/skills-lock.json
