@@ -25,6 +25,9 @@ app.get("/api/v1/health", (_req, res) => {
   });
 });
 
+import authRoutes from "./routes/auth.route.js";
+
+app.use("/api/v1/auth", authRoutes);
 
 app.get("/api/v1/health/db", async (_req, res) => {
   try {
@@ -46,6 +49,5 @@ app.get("/api/v1/health/db", async (_req, res) => {
     });
   }
 });
-
 
 export default app;
