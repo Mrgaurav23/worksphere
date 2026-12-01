@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import { pool } from "./config/db.js";
 
 const app = express();
 
@@ -23,5 +24,28 @@ app.get("/api/v1/health", (_req, res) => {
     message: "WorkSphere API is running",
   });
 });
+
+
+app.get("/api/v1/health/db", async (_req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT current_database() AS database, NOW() AS time"
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Database connected successfully",
+      data: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Database connection failed:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+    });
+  }
+});
+
 
 export default app;

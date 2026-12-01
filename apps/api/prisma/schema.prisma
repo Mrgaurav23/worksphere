@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -10,4 +5,88 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id                String   @id @default(cuid())
+  name              String
+  email             String   @unique
+  passwordHash      String
+  avatarUrl         String?
+  emailVerifiedAt   DateTime?
+
+  memberships       Membership[]
+  createdOrganizations Organization[] @relation("OrganizationCreator")
+  sentInvitations   Invitation[] @relation("InvitationSender")
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+
+  createdById String
+  createdBy   User     @relation(
+    "OrganizationCreator",
+    fields: [createdById],
+    references: [id],
+    onDelete: Restrict
+  )
+
+  memberships Membership[]
+  invitations Invitation[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Membership {
+  id             String           @id @default(cuid())
+
+  userId         String
+  organizationId String
+  role           OrganizationRole @default(MEMBER)
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  joinedAt       DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, organizationId])
+  @@index([organizationId, role])
+}
+
+model Invitation {
+  id             String           @id @default(cuid())
+
+  email          String
+  tokenHash      String           @unique
+  role           OrganizationRole @default(MEMBER)
+
+  organizationId String
+  invitedById    String
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy      User         @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, email])
+  @@index([expiresAt])
 }
