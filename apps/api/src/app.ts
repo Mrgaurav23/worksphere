@@ -33,6 +33,7 @@ import milestoneRoutes from "./routes/milestone.routes.js";
 import taskRoutes from "./routes/task.routes.js";
 import subtaskRoutes from "./routes/subtask.routes.js";
 import taskCommentRoutes from "./routes/task-comment.routes.js";
+import taskAttachmentRoutes from "./routes/task-attachment.routes.js";
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/organizations", organizationRoutes);
@@ -42,6 +43,7 @@ app.use("/api/v1/milestones", milestoneRoutes);
 app.use("/api/v1/tasks", taskRoutes);
 app.use("/api/v1/subtasks", subtaskRoutes);
 app.use("/api/v1/comments", taskCommentRoutes);
+app.use("/api/v1/attachments", taskAttachmentRoutes);
 
 app.get("/api/v1/health/db", async (_req, res) => {
   try {
