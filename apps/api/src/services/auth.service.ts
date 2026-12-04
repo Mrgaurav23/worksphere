@@ -74,7 +74,7 @@ export async function loginUser(input: {
   const user = await findUserByEmailForAuth(email);
 
   if (!user) {
-    throw new Error("INVALID_CREDENTIALS IN EMAIL");
+    throw new Error("INVALID_CREDENTIALS");
   }
 
   // Step 2: Verify password
@@ -84,7 +84,7 @@ export async function loginUser(input: {
   );
 
   if (!isPasswordValid) {
-    throw new Error("INVALID_CREDENTIALS IN PASSWORD");
+    throw new Error("INVALID_CREDENTIALS");
   }
 
   // Step 3: Generate tokens

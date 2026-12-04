@@ -1,10 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import { verifyAccessToken } from "../utils/jwt.util.js";
+import { ACCESS_COOKIE_NAME } from "../utils/auth-cookie.util.js";
 
 export interface AuthRequest extends Request {
-  user?: {
-    id: string;
-  };
+  user?: { id: string };
 }
 
 export function authenticate(
@@ -13,9 +12,9 @@ export function authenticate(
   next: NextFunction
 ) {
   try {
-    const authHeader = req.headers.authorization;
+    const token = req.cookies?.[ACCESS_COOKIE_NAME];
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       res.status(401).json({
         success: false,
         message: "Access token is required",
@@ -23,19 +22,15 @@ export function authenticate(
       return;
     }
 
-    const token = authHeader.split(" ")[1];
-
     const decoded = verifyAccessToken(token);
 
-    req.user = {
-      id: decoded.userId,
-    };
+    req.user = { id: decoded.userId };
 
     next();
   } catch {
     res.status(401).json({
       success: false,
-      message: "Invalid or expired access token in auth middleware",
+      message: "Invalid or expired access token",
     });
   }
 }

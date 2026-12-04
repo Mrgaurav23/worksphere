@@ -1,8 +1,20 @@
+
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { registerUser,loginUser,refreshUserSession,logoutUser } from "../services/auth.service.js";
+import {
+  registerUser,
+  loginUser,
+  refreshUserSession,
+  logoutUser,
+} from "../services/auth.service.js";
 import type { AuthRequest } from "../middleware/auth.middleware.js";
 import { findUserById } from "../repositories/user.repository.js";
+import {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  accessCookieOptions,
+  refreshCookieOptions,
+} from "../utils/auth-cookie.util.js";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -10,11 +22,20 @@ const registerSchema = z.object({
   password: z.string().min(8).max(72),
 });
 
-export async function register(
-  req: Request,
-  res: Response
-): Promise<void> {
-  // Validate request body
+const loginSchema = z.object({
+  email: z.string().trim().email().max(255),
+  password: z.string().min(1).max(72),
+});
+
+function clearAuthCookies(res: Response) {
+  res.clearCookie(ACCESS_COOKIE_NAME, { path: "/" });
+
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    path: "/api/v1/auth",
+  });
+}
+
+export async function register(req: Request, res: Response): Promise<void> {
   const validation = registerSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -40,10 +61,7 @@ export async function register(
       },
     });
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message === "EMAIL_ALREADY_EXISTS"
-    ) {
+    if (error instanceof Error && error.message === "EMAIL_ALREADY_EXISTS") {
       res.status(409).json({
         success: false,
         message: "Email already registered",
@@ -60,13 +78,7 @@ export async function register(
   }
 }
 
-
-const loginSchema = z.object({
-  email: z.string().trim().email().max(255),
-  password: z.string().min(1).max(72),
-});
-
-export async function login(req: Request, res: Response) {
+export async function login(req: Request, res: Response): Promise<void> {
   const validation = loginSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -81,16 +93,27 @@ export async function login(req: Request, res: Response) {
   try {
     const result = await loginUser(validation.data);
 
+    res.cookie(
+      ACCESS_COOKIE_NAME,
+      result.accessToken,
+      accessCookieOptions
+    );
+
+    res.cookie(
+      REFRESH_COOKIE_NAME,
+      result.refreshToken,
+      refreshCookieOptions
+    );
+
     res.status(200).json({
       success: true,
       message: "Login successful",
-      data: result,
+      data: {
+        user: result.user,
+      },
     });
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message === "INVALID_CREDENTIALS"
-    ) {
+    if (error instanceof Error && error.message === "INVALID_CREDENTIALS") {
       res.status(401).json({
         success: false,
         message: "Invalid email or password",
@@ -107,8 +130,7 @@ export async function login(req: Request, res: Response) {
   }
 }
 
-
-export async function getMe(req: AuthRequest, res: Response) {
+export async function getMe(req: AuthRequest, res: Response): Promise<void> {
   try {
     if (!req.user?.id) {
       res.status(401).json({
@@ -148,15 +170,13 @@ export async function getMe(req: AuthRequest, res: Response) {
   }
 }
 
-export async function refresh(req: Request, res: Response) {
-  const schema = z.object({
-    refreshToken: z.string().min(1),
-  });
+export async function refresh(req: Request, res: Response): Promise<void> {
+  const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
 
-  const validation = schema.safeParse(req.body);
+  if (!refreshToken) {
+    clearAuthCookies(res);
 
-  if (!validation.success) {
-    res.status(400).json({
+    res.status(401).json({
       success: false,
       message: "Refresh token is required",
     });
@@ -164,16 +184,27 @@ export async function refresh(req: Request, res: Response) {
   }
 
   try {
-    const tokens = await refreshUserSession(
-      validation.data.refreshToken
+    const tokens = await refreshUserSession(refreshToken);
+
+    res.cookie(
+      ACCESS_COOKIE_NAME,
+      tokens.accessToken,
+      accessCookieOptions
+    );
+
+    res.cookie(
+      REFRESH_COOKIE_NAME,
+      tokens.refreshToken,
+      refreshCookieOptions
     );
 
     res.status(200).json({
       success: true,
       message: "Token refreshed successfully",
-      data: tokens,
     });
   } catch {
+    clearAuthCookies(res);
+
     res.status(401).json({
       success: false,
       message: "Invalid or expired refresh token",
@@ -181,29 +212,25 @@ export async function refresh(req: Request, res: Response) {
   }
 }
 
-export async function logout(req: Request, res: Response) {
-  const schema = z.object({
-    refreshToken: z.string().min(1),
-  });
-
-  const validation = schema.safeParse(req.body);
-
-  if (!validation.success) {
-    res.status(400).json({
-      success: false,
-      message: "Refresh token is required",
-    });
-    return;
-  }
+export async function logout(req: Request, res: Response): Promise<void> {
+  const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
 
   try {
-    await logoutUser(validation.data.refreshToken);
+    if (refreshToken) {
+      await logoutUser(refreshToken);
+    }
+
+    clearAuthCookies(res);
 
     res.status(200).json({
       success: true,
       message: "Logged out successfully",
     });
-  } catch {
+  } catch (error) {
+    clearAuthCookies(res);
+
+    console.error("Logout error:", error);
+
     res.status(500).json({
       success: false,
       message: "Logout failed",
