@@ -90,3 +90,12 @@ a {
   background: var(--color-primary);
   color: #FFFFFF;
 }
+
+.sidebar-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  display: none;
+}
