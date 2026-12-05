@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useQueries,
+} from "@tanstack/react-query";
 
 import {
   createTask,
@@ -142,5 +147,42 @@ export function useDeleteTask() {
         ),
       });
     },
+  });
+}
+
+// Get tasks across multiple projects in an organization
+export function useOrganizationTasks(
+  projects: { id: string }[],
+  organizationId: string | null
+) {
+  return useQueries({
+    queries: projects.map((project) => ({
+      queryKey: organizationId
+        ? taskKeys.list(project.id, organizationId)
+        : taskKeys.lists(),
+
+      queryFn: () =>
+        getProjectTasks(project.id, organizationId!),
+
+      enabled: Boolean(organizationId),
+    })),
+
+    combine: (results) => ({
+      data: results.flatMap(
+        (result) => result.data?.data ?? []
+      ),
+
+      isLoading: results.some(
+        (result) => result.isLoading
+      ),
+
+      isError: results.some(
+        (result) => result.isError
+      ),
+
+      isFetching: results.some(
+        (result) => result.isFetching
+      ),
+    }),
   });
 }

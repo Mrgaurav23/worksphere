@@ -73,14 +73,14 @@ export default function Sidebar({
 
           <SidebarNavItem
             label="Projects"
-            href="/projects"
+            href="/dashboard/projects"
             icon={FolderKanban}
             collapsed={collapsed}
           />
 
           <SidebarNavItem
             label="Tasks"
-            href="/tasks"
+            href="/dashboard/tasks"
             icon={CheckSquare}
             collapsed={collapsed}
           />
