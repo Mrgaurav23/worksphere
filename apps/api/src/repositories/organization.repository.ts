@@ -42,6 +42,7 @@ export async function createOrganizationWithOwner(
   }
 }
 
+
 export async function findOrganizationsByUserId(userId: string) {
   const result = await pool.query(
     `SELECT
@@ -56,7 +57,7 @@ export async function findOrganizationsByUserId(userId: string) {
        ON o.id = m.organization_id
      WHERE m.user_id = $1
        AND m.status = 'ACTIVE'
-     ORDER BY m.joined_at DESC`,
+     ORDER BY o.created_at ASC`,
     [userId]
   );
 

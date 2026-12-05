@@ -11,6 +11,7 @@ import {
   toggleSidebar,
   setMobileSidebarOpen,
 } from "@/redux/slices/uiSlice";
+import { useOrganizations } from "@/features/organizations/hooks/use-organizations";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -23,11 +24,14 @@ export default function AppLayout({
 }: AppLayoutProps) {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
+  
 
   const {
     sidebarCollapsed,
     mobileSidebarOpen,
   } = useAppSelector((state) => state.ui);
+
+  const { isLoading: organizationsLoading } = useOrganizations();
 
   // Close mobile drawer after navigation
   useEffect(() => {
