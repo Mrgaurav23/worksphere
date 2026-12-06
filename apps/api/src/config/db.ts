@@ -19,12 +19,15 @@ pool.on("error", (error) => {
 pool.query(`
   SELECT
     current_database() AS database_name,
-    current_user AS database_user,
-    to_regclass('public.users') AS users_table
+    current_user AS database_role,
+    current_schema() AS current_schema,
+    current_setting('search_path') AS search_path,
+    to_regclass('public.users') AS users_table,
+    to_regclass('public.schema_migrations') AS migration_table
 `)
-.then((result) => {
-  console.log("Production database check:", result.rows[0]);
+.then(result => {
+  console.log("PRODUCTION DB CHECK:", result.rows[0]);
 })
-.catch((error) => {
-  console.error("Production database check failed:", error.message);
+.catch(error => {
+  console.error("PRODUCTION DB CHECK FAILED:", error.message);
 });

@@ -5,7 +5,18 @@ import { pool } from "../config/db.js";
 
 async function runMigrations() {
   const client = await pool.connect();
-  
+
+  const result = await client.query(`
+  SELECT
+    current_database() AS database_name,
+    current_user AS database_user,
+    current_setting('search_path') AS search_path,
+    to_regclass('public.users') AS users_table,
+    to_regclass('public.schema_migrations') AS migration_table
+`);
+
+console.log("ACTUAL MIGRATION CONNECTION:", result.rows[0]);
+
   try {
     // Ensure migration tracking table exists
     await client.query(`
