@@ -8,7 +8,6 @@ const app = express();
 
 app.use(helmet());
 
-import cors from "cors";
 
 const allowedOrigins = [
   "http://localhost:3000",

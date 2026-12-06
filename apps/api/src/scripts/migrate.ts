@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -6,7 +5,7 @@ import { pool } from "../config/db.js";
 
 async function runMigrations() {
   const client = await pool.connect();
-
+  
   try {
     // Ensure migration tracking table exists
     await client.query(`
