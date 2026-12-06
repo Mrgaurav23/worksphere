@@ -15,3 +15,16 @@ export const pool = new Pool({
 pool.on("error", (error) => {
   console.error("Unexpected database error:", error);
 });
+
+pool.query(`
+  SELECT
+    current_database() AS database_name,
+    current_user AS database_user,
+    to_regclass('public.users') AS users_table
+`)
+.then((result) => {
+  console.log("Production database check:", result.rows[0]);
+})
+.catch((error) => {
+  console.error("Production database check failed:", error.message);
+});
