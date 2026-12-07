@@ -10,9 +10,6 @@ const apiClient = axios.create({
   baseURL,
   timeout: 15000,
   withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 // Separate Axios instance: refresh call interceptor ko trigger nahi karegi.
@@ -46,7 +43,6 @@ apiClient.interceptors.response.use(
 
     const requestUrl = originalRequest.url ?? "";
 
-    // Auth endpoints par automatic refresh attempt nahi karna.
     const excludedEndpoints = [
       "/auth/login",
       "/auth/register",
@@ -76,7 +72,6 @@ apiClient.interceptors.response.use(
 
       await refreshPromise;
 
-      // Refresh successful: original request retry karo.
       return apiClient(originalRequest);
     } catch (refreshError) {
       return Promise.reject(refreshError);

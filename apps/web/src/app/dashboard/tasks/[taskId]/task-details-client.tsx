@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo,useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -28,6 +28,12 @@ import Button from "@/components/ui/button";
 
 import SubtaskList from "@/features/subtasks/components/subtask-list";
 import CommentList from "@/features/comments/components/comment-list";
+
+import type { TaskAttachment } from "@/services/attachments/attachment.service";
+
+import AttachmentUpload from "@/features/attachments/components/attachment-upload";
+import AttachmentList from "@/features/attachments/components/attachment-list";
+import DeleteAttachmentDialog from "@/features/attachments/components/delete-attachment-dialog";
 
 import {
   Card,
@@ -63,6 +69,22 @@ export default function TaskDetailsClient({
     (state) => state.organization.activeOrganizationId
   );
 
+  const currentUserId = useAppSelector(
+    (state) => state.auth.user?.id ?? ""
+  );
+
+  const activeOrganization = useAppSelector((state) =>
+    state.organization.organizations.find(
+      (org) => org.id === state.organization.activeOrganizationId
+    )
+  );
+
+  const canManageAttachments = [
+    "OWNER",
+    "ORG_ADMIN",
+    "PROJECT_MANAGER",
+  ].includes(activeOrganization?.role ?? "");
+
   // Fetch organization projects
   const {
     data: projectsData,
@@ -72,9 +94,21 @@ export default function TaskDetailsClient({
 
   const projects = projectsData?.data ?? [];
 
-  const currentUserId = useAppSelector(
-    (state) => state.auth.user?.id ?? ""
-  );
+  const [selectedAttachment, setSelectedAttachment] =
+    useState<TaskAttachment | null>(null);
+
+  const [isDeleteAttachmentOpen, setIsDeleteAttachmentOpen] =
+    useState(false);
+
+  const handleDeleteAttachment = (attachment: TaskAttachment) => {
+    setSelectedAttachment(attachment);
+    setIsDeleteAttachmentOpen(true);
+  };
+
+  const handleCloseDeleteAttachment = () => {
+    setIsDeleteAttachmentOpen(false);
+    setSelectedAttachment(null);
+  };
 
   // Fetch tasks across organization projects
   const {
@@ -274,6 +308,44 @@ export default function TaskDetailsClient({
         projectId={task.project_id}
         organizationId={organizationId}
       />
+
+      {/* Attachments */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Upload Attachments</CardTitle>
+          <CardDescription>
+            Upload documents and files related to this task.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <AttachmentUpload
+            taskId={task.id}
+            projectId={task.project_id}
+            organizationId={organizationId}
+          />
+        </CardContent>
+      </Card>
+
+      <AttachmentList
+        taskId={task.id}
+        projectId={task.project_id}
+        organizationId={organizationId}
+        currentUserId={currentUserId}
+        canManageAttachments={canManageAttachments}
+        onDelete={handleDeleteAttachment}
+      />
+
+      {selectedAttachment && (
+        <DeleteAttachmentDialog
+          open={isDeleteAttachmentOpen}
+          onClose={handleCloseDeleteAttachment}
+          attachment={selectedAttachment}
+          taskId={task.id}
+          projectId={task.project_id}
+          organizationId={organizationId}
+        />
+      )}
 
       {/* Comments */}
       <CommentList
