@@ -87,7 +87,7 @@ export default function Sidebar({
 
           <SidebarNavItem
             label="Milestones"
-            href="/milestones"
+            href="/dashboard/milestones"
             icon={Flag}
             collapsed={collapsed}
           />
