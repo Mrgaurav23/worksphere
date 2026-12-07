@@ -9,6 +9,8 @@ import {
   addTeamMemberController,
   getTeamMembersController,
   removeTeamMemberController,
+  updateTeamController,
+  deleteTeamController,
 } from "../controllers/team.controller.js";
 
 const router = Router();
@@ -46,6 +48,20 @@ router.delete(
   "/:teamId/members",
   authenticate,
   removeTeamMemberController
+);
+
+// Update team
+router.patch(
+  "/:teamId",
+  authenticate,
+  updateTeamController
+);
+
+// Delete team
+router.delete(
+  "/:teamId",
+  authenticate,
+  deleteTeamController
 );
 
 export default router;

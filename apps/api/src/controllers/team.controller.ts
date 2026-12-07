@@ -10,11 +10,12 @@ import {
   addMemberToTeam,
   getTeamMembers,
   removeMemberFromTeam,
+  updateOrganizationTeam,
+  deleteOrganizationTeam,
 } from "../services/team.service.js";
 
-// -------------------------------------
+
 // Validation Schemas
-// -------------------------------------
 
 const createTeamSchema = z.object({
   organizationId: z.string().uuid(),
@@ -39,9 +40,19 @@ const removeTeamMemberSchema = z.object({
   userId: z.string().uuid(),
 });
 
-// -------------------------------------
+const updateTeamSchema = z.object({
+  organizationId: z.string().uuid(),
+  name: z.string().trim().min(2).max(100),
+  description: z.string().trim().max(1000).nullable().optional(),
+});
+
+const deleteTeamSchema = z.object({
+  organizationId: z.string().uuid(),
+});
+
+
 // 1. Create Team
-// -------------------------------------
+
 
 export async function createTeamController(
   req: AuthRequest,
@@ -118,9 +129,9 @@ export async function createTeamController(
   }
 }
 
-// -------------------------------------
+
 // 2. Get Organization Teams
-// -------------------------------------
+
 
 export async function getTeamsController(
   req: AuthRequest,
@@ -177,9 +188,8 @@ export async function getTeamsController(
   }
 }
 
-// -------------------------------------
+
 // 3. Add Team Member
-// -------------------------------------
 
 export async function addTeamMemberController(
   req: AuthRequest,
@@ -278,9 +288,9 @@ export async function addTeamMemberController(
   }
 }
 
-// -------------------------------------
+
 // 4. Get Team Members
-// -------------------------------------
+
 
 export async function getTeamMembersController(
   req: AuthRequest,
@@ -342,9 +352,9 @@ export async function getTeamMembersController(
   }
 }
 
-// -------------------------------------
+
 // 5. Remove Team Member
-// -------------------------------------
+
 
 export async function removeTeamMemberController(
   req: AuthRequest,
@@ -431,6 +441,181 @@ export async function removeTeamMemberController(
     return res.status(500).json({
       success: false,
       message: "Failed to remove team member",
+    });
+  }
+}
+
+
+
+export async function updateTeamController(
+  req: AuthRequest,
+  res: Response
+) {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    const teamId = z.string().uuid().safeParse(
+      req.params.teamId
+    );
+
+    if (!teamId.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid team ID",
+      });
+    }
+
+    const parsed = updateTeamSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid team data",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    const team = await updateOrganizationTeam({
+      teamId: teamId.data,
+      ...parsed.data,
+      userId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Team updated successfully",
+      data: team,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+
+    if (message === "TEAM_NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: "Team not found",
+      });
+    }
+
+    if (message === "ORGANIZATION_ACCESS_DENIED") {
+      return res.status(403).json({
+        success: false,
+        message: "Organization access denied",
+      });
+    }
+
+    if (message === "INSUFFICIENT_PERMISSIONS") {
+      return res.status(403).json({
+        success: false,
+        message: "Insufficient permissions",
+      });
+    }
+
+    if (message === "TEAM_NAME_ALREADY_EXISTS") {
+      return res.status(409).json({
+        success: false,
+        message: "Team name already exists",
+      });
+    }
+
+    if (message === "INVALID_TEAM_NAME") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid team name",
+      });
+    }
+
+    console.error("Update team error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update team",
+    });
+  }
+}
+
+
+
+export async function deleteTeamController(
+  req: AuthRequest,
+  res: Response
+) {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    const teamId = z.string().uuid().safeParse(
+      req.params.teamId
+    );
+
+    if (!teamId.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid team ID",
+      });
+    }
+
+    const parsed = deleteTeamSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid organization ID",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    await deleteOrganizationTeam({
+      teamId: teamId.data,
+      organizationId: parsed.data.organizationId,
+      userId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Team deleted successfully",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+
+    if (message === "TEAM_NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: "Team not found",
+      });
+    }
+
+    if (message === "ORGANIZATION_ACCESS_DENIED") {
+      return res.status(403).json({
+        success: false,
+        message: "Organization access denied",
+      });
+    }
+
+    if (message === "INSUFFICIENT_PERMISSIONS") {
+      return res.status(403).json({
+        success: false,
+        message: "Insufficient permissions",
+      });
+    }
+
+    console.error("Delete team error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete team",
     });
   }
 }

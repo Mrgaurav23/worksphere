@@ -160,3 +160,53 @@ export async function removeTeamMember(input: {
   return result.rowCount === 1;
 }
 
+
+export interface UpdateTeamInput {
+  teamId: string;
+  organizationId: string;
+  name: string;
+  description: string | null;
+}
+
+export async function updateTeam(input: UpdateTeamInput) {
+  const result = await pool.query(
+    `UPDATE teams
+     SET
+       name = $3,
+       description = $4,
+       updated_at = NOW()
+     WHERE id = $1
+       AND organization_id = $2
+     RETURNING
+       id,
+       organization_id,
+       name,
+       description,
+       created_by,
+       created_at,
+       updated_at`,
+    [
+      input.teamId,
+      input.organizationId,
+      input.name,
+      input.description,
+    ]
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function deleteTeam(
+  teamId: string,
+  organizationId: string
+) {
+  const result = await pool.query(
+    `DELETE FROM teams
+     WHERE id = $1
+       AND organization_id = $2
+     RETURNING id`,
+    [teamId, organizationId]
+  );
+
+  return result.rowCount === 1;
+}

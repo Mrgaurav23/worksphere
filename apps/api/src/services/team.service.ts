@@ -6,6 +6,8 @@ import {
   addTeamMember,
   findTeamMembers,
   removeTeamMember,
+  updateTeam,
+  deleteTeam,
 } from "../repositories/team.repository.js";
 
 interface CreateTeamServiceInput {
@@ -214,6 +216,117 @@ export async function removeMemberFromTeam(input: {
 
   if (!removed) {
     throw new Error("TEAM_MEMBER_NOT_FOUND");
+  }
+
+  return { success: true };
+}
+
+
+interface UpdateTeamServiceInput {
+  teamId: string;
+  organizationId: string;
+  name: string;
+  description?: string | null;
+  userId: string;
+}
+
+
+async function verifyTeamManagementAccess(
+  organizationId: string,
+  userId: string
+) {
+  const membership = await findOrganizationMembership(
+    organizationId,
+    userId
+  );
+
+  if (!membership) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
+  }
+
+  if (!TEAM_MANAGEMENT_ROLES.includes(membership.role)) {
+    throw new Error("INSUFFICIENT_PERMISSIONS");
+  }
+}
+
+// Update Team
+export async function updateOrganizationTeam(
+  input: UpdateTeamServiceInput
+) {
+  const name = input.name.trim();
+
+  if (name.length < 2 || name.length > 100) {
+    throw new Error("INVALID_TEAM_NAME");
+  }
+
+  await verifyTeamManagementAccess(
+    input.organizationId,
+    input.userId
+  );
+
+  const team = await findTeamById(
+    input.teamId,
+    input.organizationId
+  );
+
+  if (!team) {
+    throw new Error("TEAM_NOT_FOUND");
+  }
+
+  try {
+    const updatedTeam = await updateTeam({
+      teamId: input.teamId,
+      organizationId: input.organizationId,
+      name,
+      description: input.description?.trim() || null,
+    });
+
+    if (!updatedTeam) {
+      throw new Error("TEAM_NOT_FOUND");
+    }
+
+    return updatedTeam;
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "23505"
+    ) {
+      throw new Error("TEAM_NAME_ALREADY_EXISTS");
+    }
+
+    throw error;
+  }
+}
+
+// Delete Team
+export async function deleteOrganizationTeam(input: {
+  teamId: string;
+  organizationId: string;
+  userId: string;
+}) {
+  await verifyTeamManagementAccess(
+    input.organizationId,
+    input.userId
+  );
+
+  const team = await findTeamById(
+    input.teamId,
+    input.organizationId
+  );
+
+  if (!team) {
+    throw new Error("TEAM_NOT_FOUND");
+  }
+
+  const deleted = await deleteTeam(
+    input.teamId,
+    input.organizationId
+  );
+
+  if (!deleted) {
+    throw new Error("TEAM_NOT_FOUND");
   }
 
   return { success: true };
