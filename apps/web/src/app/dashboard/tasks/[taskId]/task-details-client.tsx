@@ -26,6 +26,9 @@ import ProgressBar from "@/components/layout/progress";
 import Badge from "@/components/layout/badge";
 import Button from "@/components/ui/button";
 
+import SubtaskList from "@/features/subtasks/components/subtask-list";
+import CommentList from "@/features/comments/components/comment-list";
+
 import {
   Card,
   CardContent,
@@ -68,6 +71,10 @@ export default function TaskDetailsClient({
   } = useProjects(organizationId);
 
   const projects = projectsData?.data ?? [];
+
+  const currentUserId = useAppSelector(
+    (state) => state.auth.user?.id ?? ""
+  );
 
   // Fetch tasks across organization projects
   const {
@@ -260,6 +267,27 @@ export default function TaskDetailsClient({
           />
         </CardContent>
       </Card>
+
+      {/* Subtasks */}
+      <SubtaskList
+        taskId={task.id}
+        projectId={task.project_id}
+        organizationId={organizationId}
+      />
+
+      {/* Comments */}
+      <CommentList
+        taskId={task.id}
+        projectId={task.project_id}
+        organizationId={organizationId}
+        currentUserId={currentUserId}
+        onEdit={(comment) => {
+          console.log("Edit comment:", comment);
+        }}
+        onDelete={(comment) => {
+          console.log("Delete comment:", comment);
+        }}
+      />
 
       {/* Task Dates */}
       <Card>

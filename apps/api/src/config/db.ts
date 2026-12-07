@@ -16,18 +16,3 @@ pool.on("error", (error) => {
   console.error("Unexpected database error:", error);
 });
 
-pool.query(`
-  SELECT
-    current_database() AS db,
-    current_user AS role,
-    current_schema() AS schema,
-    current_setting('search_path') AS search_path,
-    to_regclass('users') AS unqualified_users,
-    to_regclass('public.users') AS public_users
-`)
-.then(result => {
-  console.log("DB DIAGNOSTIC:", result.rows[0]);
-})
-.catch(error => {
-  console.error("DB DIAGNOSTIC ERROR:", error.message);
-});
