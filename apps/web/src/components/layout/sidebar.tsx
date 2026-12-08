@@ -106,7 +106,7 @@ export default function Sidebar({
         >
           <SidebarNavItem
             label="Organization"
-            href="/organization"
+            href="/dashboard/organization"
             icon={Building2}
             collapsed={collapsed}
           />

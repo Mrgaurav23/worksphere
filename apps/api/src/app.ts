@@ -39,6 +39,7 @@ app.get("/api/v1/health", (_req, res) => {
 
 import authRoutes from "./routes/auth.routes.js";
 import organizationRoutes from "./routes/organization.routes.js";
+import organizationInvitationRoutes from "./routes/organization-invitation.routes.js";
 import teamRoutes from "./routes/team.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import milestoneRoutes from "./routes/milestone.routes.js";
@@ -49,6 +50,7 @@ import taskAttachmentRoutes from "./routes/task-attachment.routes.js";
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/organizations", organizationRoutes);
+app.use("/api/v1/organizations", organizationInvitationRoutes);
 app.use("/api/v1/teams", teamRoutes);
 app.use("/api/v1/projects", projectRoutes);
 app.use("/api/v1/milestones", milestoneRoutes);

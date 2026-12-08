@@ -85,3 +85,28 @@ export async function findOrganizationMembers(
 
   return result.rows;
 }
+
+export async function findOrganizationById(organizationId: string) {
+  const result = await pool.query(
+    `SELECT id, name, slug
+     FROM organizations
+     WHERE id = $1
+     LIMIT 1`,
+    [organizationId]
+  );
+
+  return result.rows[0] ?? null;
+}
+
+
+export async function findOrganizationInviterById(userId: string) {
+  const result = await pool.query(
+    `SELECT id, name, email
+     FROM users
+     WHERE id = $1
+     LIMIT 1`,
+    [userId]
+  );
+
+  return result.rows[0] ?? null;
+}
