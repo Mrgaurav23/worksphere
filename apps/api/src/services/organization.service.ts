@@ -1,7 +1,10 @@
 import {
   createOrganizationWithOwner,
   findOrganizationsByUserId,
+  findOrganizationMembers,
 } from "../repositories/organization.repository.js";
+
+import { findOrganizationMembership } from "../repositories/team.repository.js";
 
 interface CreateOrganizationInput {
   name: string;
@@ -58,4 +61,25 @@ export async function getUserOrganizations(userId: string) {
   }
 
   return findOrganizationsByUserId(userId);
+}
+
+export async function getOrganizationMembers(
+  organizationId: string,
+  userId: string
+) {
+  if (!organizationId || !userId) {
+    throw new Error("ORGANIZATION_ID_AND_USER_ID_REQUIRED");
+  }
+
+  // Verify requester is an active member of this organization
+  const membership = await findOrganizationMembership(
+    organizationId,
+    userId
+  );
+
+  if (!membership) {
+    throw new Error("ORGANIZATION_ACCESS_DENIED");
+  }
+
+  return findOrganizationMembers(organizationId);
 }

@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { AuthRequest } from "../middleware/auth.middleware.js";
 import { 
     createOrganization,
-    getUserOrganizations 
+    getUserOrganizations,
+    getOrganizationMembers,
 } from "../services/organization.service.js";
 
 const createOrganizationSchema = z.object({
@@ -91,6 +92,58 @@ export async function getOrganizationsController(
     return res.status(500).json({
       success: false,
       message: "Failed to fetch organizations",
+    });
+  }
+}
+
+export async function getOrganizationMembersController(
+  req: AuthRequest,
+  res: Response
+) {
+  const userId = req.user?.id;
+  const organizationId = req.params.organizationId;
+
+  if (typeof organizationId !== "string" || !organizationId) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid organization ID",
+    });
+  }
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  try {
+    const members = await getOrganizationMembers(
+      organizationId,
+      userId
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Organization members fetched successfully",
+      data: members,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "ORGANIZATION_ACCESS_DENIED"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not an active member of this organization",
+      });
+    }
+
+    console.error("Get organization members error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch organization members",
     });
   }
 }

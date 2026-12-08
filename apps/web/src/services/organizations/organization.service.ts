@@ -56,3 +56,28 @@ export async function createOrganization(
 
   return response.data;
 }
+
+export interface OrganizationMember {
+  id: string;
+  name: string;
+  email: string;
+  role: OrganizationRole;
+  joined_at: string;
+}
+
+export interface OrganizationMembersResponse {
+  success: boolean;
+  message: string;
+  data: OrganizationMember[];
+}
+
+export async function getOrganizationMembers(
+  organizationId: string
+) {
+  const response =
+    await apiClient.get<OrganizationMembersResponse>(
+      `/organizations/${organizationId}/members`
+    );
+
+  return response.data;
+}

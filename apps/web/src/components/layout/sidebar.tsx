@@ -94,7 +94,7 @@ export default function Sidebar({
 
           <SidebarNavItem
             label="Teams"
-            href="/teams"
+            href="/dashboard/teams"
             icon={Users}
             collapsed={collapsed}
           />

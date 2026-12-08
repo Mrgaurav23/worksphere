@@ -63,3 +63,25 @@ export async function findOrganizationsByUserId(userId: string) {
 
   return result.rows;
 }
+
+export async function findOrganizationMembers(
+  organizationId: string
+) {
+  const result = await pool.query(
+    `SELECT
+       u.id,
+       u.name,
+       u.email,
+       m.role,
+       m.joined_at
+     FROM memberships m
+     INNER JOIN users u
+       ON u.id = m.user_id
+     WHERE m.organization_id = $1
+       AND m.status = 'ACTIVE'
+     ORDER BY m.joined_at ASC`,
+    [organizationId]
+  );
+
+  return result.rows;
+}
